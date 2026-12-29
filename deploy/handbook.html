@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>澄川银行产品本体工作台 · 部署与使用手册</title>
+<style>
+@page { size: A4; margin: 16mm 17mm 14mm; }
+:root { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-size: 11pt; line-height: 1.52; color: #172f29; }
+body { margin: 0; }
+.sheet { min-height: 264mm; display: flex; flex-direction: column; break-after: page; }
+.sheet:last-child { break-after: auto; }
+.sheet.compact h2 { margin-top: 10pt; }
+.sheet.compact th, .sheet.compact td { padding-top: 4pt; padding-bottom: 4pt; }
+.strap { font-size: 9pt; letter-spacing: .08em; font-weight: 600; color: #17614c; padding-bottom: 8pt; border-bottom: 1px solid #b6d3c9; }
+h1 { font-size: 27pt; line-height: 1.18; margin: 18pt 0 7pt; color: #113d30; }
+h2 { font-size: 16pt; line-height: 1.28; margin: 15pt 0 7pt; color: #13543f; }
+h3 { font-size: 11.5pt; margin: 0 0 3pt; color: #153f33; }
+p { margin: 0 0 7pt; }
+.lead { color: #46605a; font-size: 12pt; margin-bottom: 13pt; }
+.meta { color: #46605a; font-size: 9pt; }
+.steps { display: grid; grid-template-columns: 1fr; gap: 8pt; }
+.story { border-left: 3px solid #6bb49b; padding: 4pt 0 3pt 9pt; break-inside: avoid; }
+.story p:last-child { margin-bottom: 0; }
+.note { background: #eef7f3; border-left: 3px solid #2f8a6b; padding: 8pt 10pt; margin: 8pt 0; break-inside: avoid; }
+.note p:last-child { margin-bottom: 0; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9pt; }
+code { overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.38; margin: 6pt 0 8pt; padding: 7pt 9pt; background: #f3f6f5; border-radius: 4px; break-inside: avoid; }
+a { color: #155c4a; text-decoration: underline; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 9pt; font-size: 10.3pt; }
+th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid #dbe7e1; }
+th { background: #edf4f1; color: #134e3e; }
+tr { break-inside: avoid; }
+ull, ol { margin: 5pt 0 8pt; padding-left: 18pt; }
+li { margin-bottom: 4pt; }
+.foot { margin-top: auto; display: flex; justify-content: space-between; border-top: 1px solid #b6d3c9; padding-top: 8pt; color: #46605a; font-size: 9pt; }
+.question { border: 1px solid #b6d3c9; padding: 8pt 10pt; margin: 6pt 0; break-inside: avoid; }
+@media screen { body { max-width: 176mm; margin: 20px auto; } .sheet { min-height: auto; margin-bottom: 30px; } .foot { margin-top: 18pt; } }
+</style>
+</head>
+<body>
+<section class="sheet">
+<div class="strap">澄川银行产品本体工作台　/　部署手册</div>
+<h1>部署与使用手册</h1>
+<p class="lead">在自己的电脑启动工作台，连接 WeKnora，完成本体建模、实例化和产品问答验收。</p>
+<p class="meta">2026-12-11　·　澄川银行为虚构演示场景</p>
+<h2>部署前准备</h2>
+<table>
+<thead><tr><th style="width:25%">准备项</th><th>如何准备</th></tr></thead>
+<tbody>
+<tr><td>Docker Desktop</td><td>支持 macOS 和 Windows 的工位电脑可使用 Docker Desktop。启动后，在终端或 PowerShell 运行 <code>docker compose version</code>。首次构建需能访问 Docker Hub、Maven Central、npm 和 PyPI。</td></tr>
+<tr><td>DeepSeek API Key</td><td>在 <a href="https://platform.deepseek.com/api_keys">DeepSeek 开放平台</a>申请自己的 API Key，并确认 API 账户有可用余额。工作台请求模型名 <code>deepseek-v4-flash</code>。</td></tr>
+<tr><td>WeKnora</td><td>准备同一台电脑上的 WeKnora，确认后端端口已发布到宿主机。默认后端为 <code>8080</code>。按版本的初始化向导配置文档解析和向量化所需模型。</td></tr>
+</tbody>
+</table>
+<p class="meta">DeepSeek 官方目前仍接收 <code>deepseek-v4-flash</code> 这个旧名称，请求由 V4.1 Flash 提供服务。<a href="https://api-docs.deepseek.com/">DeepSeek API 文档</a></p>
+<h2>准备演示知识库</h2>
+<div class="steps">
+<div class="story"><h3>准备 WeKnora 服务</h3><p>已有服务时直接使用。首次安装可按 <a href="https://github.com/Tencent/WeKnora/blob/main/website-docs/01-getting-started/02-installation.md">WeKnora 官方安装说明</a>独立部署。源码包会启动工作台及独立的 MySQL 容器，WeKnora 单独运行。</p></div>
+<div class="story"><h3>新建文档类知识库并上传资料</h3><p>将压缩包 <code>demo/01-weknora-documents/</code> 下的 17 份 TXT 上传到同一个文档库。可命名为「澄川银行产品服务」。等待全部资料解析成功。若只做最小验收，可单独建库并仅上传 <code>P03</code>。</p></div>
+<div class="story"><h3>创建 WeKnora API Key</h3><p>在目标空间的 API 集成或空间设置中创建 Key，授权访问目标库、文档、切片和检索。保存 Key，稍后填入工作台的数据源配置。<a href="https://github.com/Tencent/WeKnora/blob/main/website-docs/01-getting-started/03-quickstart.md">WeKnora 配置与 API Key</a></p></div>
+</div>
+<div class="note"><p>验收用澄川样例即可。模型调用会把用于生成、质检、抽取或作答的相关文本发送至配置的 API。</p></div>
+<div class="foot"><span>部署准备</span><span>1 / 4</span></div>
+</section>
+<section class="sheet compact">
+<div class="strap">澄川银行产品本体工作台　/　部署手册</div>
+<h1>启动、验收和维护</h1>
+<p class="lead">解压源码包。在含有 <code>compose.portable.yaml</code> 的那一层打开终端，然后执行以下操作。</p>
+<h2>生成本地配置并启动</h2>
+<pre>docker run --rm -v "${PWD}:/p" -w /p python:3.12-slim-bookworm python deploy/init-env.py</pre>
+<p>用文本编辑器打开生成的 <code>.env</code>，填写 <code>BANK_DEEPSEEK_API_KEY</code>，保存原来的文件名。其余密钥由脚本随机生成，可保留。然后执行：</p>
+<pre>docker compose -f compose.portable.yaml up -d --build
+docker compose -f compose.portable.yaml ps</pre>
+<p>在浏览器打开 <a href="http://127.0.0.1:15174/">http://127.0.0.1:15174/</a>。检查 <a href="http://127.0.0.1:15174/api/health">/api/health</a> 返回 <code>ready: true</code> 和固定模型名 <code>deepseek-v4-flash</code>。首次执行本体构建会验证模型是否能正常返回结果。</p>
+<h2>常见问题</h2>
+<table>
+<thead><tr><th style="width:25%">现象</th><th>处理方式</th></tr></thead>
+<tbody>
+<tr><td>工作台端口已占用</td><td>在 <code>.env</code> 中将 <code>BANK_WEB_PORT</code> 改为例如 <code>15175</code>，重新执行启动命令，访问新端口。</td></tr>
+<tr><td>构建中断或页面打不开</td><td>先查看终端中的拉取、依赖下载错误。容器已创建时，用下面的日志命令定位服务出错环节。</td></tr>
+<tr><td>WeKnora 连接失败</td><td>容器版连接地址使用 <code>http://host.docker.internal:8080</code>。端口填宿主机映射的后端端口，核对 API Key 对目标知识库的权限。见 <a href="https://docs.docker.com/desktop/features/networking/networking-how-tos/">Docker Desktop 宿主机访问说明</a>。</td></tr>
+<tr><td>模型余额或认证错误</td><td><code>402</code> 时检查 DeepSeek API 账户余额。认证失败时核对 Key。修改 <code>.env</code> 后，重新执行启动命令以加载配置。</td></tr>
+</tbody>
+</table>
+<h2>日志与停机</h2>
+<pre>docker compose -f compose.portable.yaml logs --tail=100 workbench mysql
+docker compose -f compose.portable.yaml down</pre>
+<p>用 <code>down</code> 停止服务会保留数据卷。再次启动时使用同一份 <code>.env</code>，其中的数据库口令和加密密钥需要与现有数据匹配。实例 JSON 可在页面直接下载。</p>
+<div class="foot"><span>本地启动与排查</span><span>2 / 4</span></div>
+</section>
+<section class="sheet">
+<div class="strap">澄川银行产品本体工作台　/　使用手册</div>
+<h1>建模、质检与专家复检</h1>
+<p class="lead">建议先用 P03 完成一轮模型和问答验收，再用整库演示资料测试实例化。</p>
+<div class="steps">
+<div class="story"><h3>连接数据源并新建项目</h3><p>进入「数据源配置 → 新增连接」。容器版地址填 <code>http://host.docker.internal:8080</code>，填入 WeKnora API Key。选择演示知识库，再从「本体建模 → 新建领域本体」创建项目。</p></div>
+<div class="story"><h3>1　生成本体</h3><p>在「需求构建」上传 <code>demo/02_银行产品领域建模需求书.txt</code>，选 P03 作为首轮建模资料。运行候选本体生成智能体，在结果预览里查看类型、关系、原文和结构化输出。可编辑实体与关系，也可下载抽象 Schema。</p></div>
+<div class="story"><h3>2　统一语义</h3><p>点击「提取语义候选」。核对同义词和歧义词的目标，比如「副卡」对应「附属卡」，「白金卡」可能指多种卡。选择需要采用的术语，点击「确认选择并进入质检」。</p></div>
+<div class="story"><h3>3　处理质检冲突</h3><p>运行质检，逐项核对修改位置、建议和依据。可以「一键采纳」可执行的建议、「忽略」并留下记录，或「前往修正」。全部处理后提交专家复检。无问题时直接进入复检。</p></div>
+<div class="story"><h3>4　专家复检</h3><p>展开实体、关系、统一语义和规则，核对采纳与忽略记录、字段变更和原文。填写审核人及意见，选择「批准」或「退回」。</p></div>
+<div class="story"><h3>5　本体调试</h3><p>点击「运行调试」，查看卡种消歧、减免门槛和未列明条件等问答用例。通过后进入本体实例化。</p></div>
+</div>
+<div class="note"><p><strong>专家对话的用法</strong></p><p>质检、复检或调试时可打开「本体调试 · 专家对话」。例如「把实体通用积分计划改名为积分计划，保留标识和关系」。助手按意图调用 MCP 并生成变更预览。点击「确认应用」后保存，内容修改会进入新修订并返回质检。</p></div>
+<div class="foot"><span>工作台使用流程</span><span>3 / 4</span></div>
+</section>
+<section class="sheet">
+<div class="strap">澄川银行产品本体工作台　/　使用手册</div>
+<h1>实例化、发布和问答验收</h1>
+<div class="steps">
+<div class="story"><h3>6　本体实例化</h3><p>点击「启动全库实例化」。系统按文档和切片顺序处理<strong>绑定库中的全部文档</strong>，包括未选作第一步建模样本的文档。确认库内全部资料已解析。任务中断时，可从已保存的切片继续。</p><p>完成后打开「查看实例图谱」，搜索具体产品，点击点或边查看字段和来源。可以下载实例 JSON。第一步的图谱用于查看抽象 Schema，这一步用于查看实际实例。</p></div>
+<div class="story"><h3>7　本体发布</h3><p>确认质检、专家复检、调试和实例化均已完成，点击「发布」。应用绑定发布版。后续如要调整已发布项目，可点「创建下一版修订」。</p></div>
+<div class="story"><h3>应用构建与试问</h3><p>进入「应用中心 → 新建应用」。输入名称，选择发布版和已启用动作，保存后在调试框发起问答。建议保留查询产品资料、标准年费和次年减免动作。</p></div>
+</div>
+<h2>P03 两轮验收</h2>
+<div class="question"><strong>第一问</strong><br>白金卡刷六次能不能免次年年费？<br><span class="meta">预期先澄清具体卡种。</span></div>
+<div class="question"><strong>第二问</strong><br>标准白金精英版主卡。<br><span class="meta">预期引用 P03-01。主卡标准年费 288 元/年，刷满 6 次满足次年免年费的条件。</span></div>
+<table>
+<thead><tr><th style="width:40%">补充用例</th><th>预期</th></tr></thead>
+<tbody>
+<tr><td>精英版主卡刷 5 次</td><td>未达到 6 次门槛。</td></tr>
+<tr><td>高端版主卡刷 6 次</td><td>P03-04 未列明按刷卡次数减免的条件，需要按对应资料核对。</td></tr>
+</tbody>
+</table>
+<div class="foot"><span>发布与问答验收</span><span>4 / 4</span></div>
+</section>
+</body>
+</html>

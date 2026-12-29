@@ -1,0 +1,43 @@
+name: bank-product-platform-demo
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: bank_product
+      MYSQL_USER: bank_product
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, 127.0.0.1, --silent]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+    volumes:
+      - mysql_data:/var/lib/mysql
+  workbench:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        VITE_WEKNORA_DEFAULT_URL: ${WEKNORA_DEFAULT_URL:-http://host.docker.internal:8080}
+    init: true
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      BANK_DB_URL: jdbc:mysql://mysql:3306/bank_product?connectionTimeZone=UTC&characterEncoding=UTF-8
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      BANK_SECRET: ${BANK_SECRET:?Set BANK_SECRET in .env}
+      BANK_DEEPSEEK_API_KEY: ${BANK_DEEPSEEK_API_KEY:?Set BANK_DEEPSEEK_API_KEY in .env}
+      BANK_INSTANCE_DIR: /data/instances
+      BANK_ALLOW_DOCKER_HOST: 'true'
+      WEKNORA_API_KEY: ${WEKNORA_API_KEY:-}
+    ports:
+      - "127.0.0.1:${BANK_WEB_PORT:-15174}:15174"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - workbench_data:/data
+volumes:
+  mysql_data:
+  workbench_data:
